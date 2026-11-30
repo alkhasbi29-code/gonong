@@ -16,9 +16,9 @@ class DashboardController extends Controller
         $data_getaran = DB::table('sensor_getaran')->orderBy('waktu_cek', 'desc')->take(10)->get();
         $data_aktuator = DB::table('aktuator')->get();
         $data_notifikasi = DB::table('notifikasi')->orderBy('waktu_kirim', 'desc')->take(10)->get();
-        $data_warga = DB::table('warga')->get(); 
+        $data_warga = DB::table('warga')->get();
 
-       return view('admin', compact('data_asap', 'data_getaran', 'data_aktuator', 'data_notifikasi', 'data_warga'));
+        return view('admin', compact('data_asap', 'data_getaran', 'data_aktuator', 'data_notifikasi', 'data_warga'));
     }
 
     // ==========================================
@@ -51,6 +51,7 @@ class DashboardController extends Controller
     public function destroyWarga($id)
     {
         DB::table('warga')->where('id_warga', $id)->delete();
+
         return redirect()->back()->with('success', 'Data warga berhasil dihapus!');
     }
 
@@ -59,16 +60,7 @@ class DashboardController extends Controller
     // ==========================================
     public function publik()
     {
-        $asap_terakhir = DB::table('sensor_asap')->orderBy('waktu_cek', 'desc')->first();
-        $getaran_terakhir = DB::table('sensor_getaran')->orderBy('waktu_cek', 'desc')->first();
-
-        $status = 'AMAN';
-        if (($asap_terakhir && $asap_terakhir->status_asap == 'Bahaya') || 
-            ($getaran_terakhir && $getaran_terakhir->status_getaran == 'Bahaya')) {
-            $status = 'BAHAYA';
-        }
-
-        return view('publik', compact('status', 'asap_terakhir', 'getaran_terakhir'));
+        return $this->publicDashboard();
     }
 
     // ==========================================
@@ -76,26 +68,40 @@ class DashboardController extends Controller
     // ==========================================
     public function tampilanWarga()
     {
+        return $this->publicDashboard();
+    }
+
+    private function publicDashboard()
+    {
         $asap_terakhir = DB::table('sensor_asap')->orderBy('waktu_cek', 'desc')->first();
         $getaran_terakhir = DB::table('sensor_getaran')->orderBy('waktu_cek', 'desc')->first();
-        
-        // Ambil 5 riwayat notifikasi terakhir
-        $notifikasi = DB::table('notifikasi')->orderBy('waktu_kirim', 'desc')->take(5)->get(); 
 
-        $status = 'AMAN';
-        if (($asap_terakhir && $asap_terakhir->status_asap == 'Bahaya') || 
-            ($getaran_terakhir && $getaran_terakhir->status_getaran == 'Bahaya')) {
-            $status = 'BAHAYA';
+        $perangkat_lokasi = 'Area Pemantauan';
+        if ($asap_terakhir) {
+            $perangkat = DB::table('perangkat_iot')->where('id_perangkat', $asap_terakhir->id_perangkat)->first();
+            $perangkat_lokasi = $perangkat->lokasi_pemasangan ?? $perangkat_lokasi;
         }
 
-        return view('warga', compact('status', 'asap_terakhir', 'getaran_terakhir', 'notifikasi'));
+        $status = 'AMAN';
+        $sensorStatuses = [
+            strtolower((string) ($asap_terakhir->status_asap ?? '')),
+            strtolower((string) ($getaran_terakhir->status_getaran ?? '')),
+        ];
+        if (in_array('bahaya', $sensorStatuses, true)) {
+            $status = 'BAHAYA';
+        } elseif (in_array('waspada', $sensorStatuses, true)) {
+            $status = 'WASPADA';
+        }
+
+        return view('publik', compact('status', 'asap_terakhir', 'getaran_terakhir', 'perangkat_lokasi'));
     }
-        // Fungsi untuk mengambil data terbaru via JavaScript
+
+    // Fungsi untuk mengambil data terbaru via JavaScript
     public function getLatestData()
     {
         $asap_terakhir = DB::table('sensor_asap')->orderBy('waktu_cek', 'desc')->first();
         $getaran_terakhir = DB::table('sensor_getaran')->orderBy('waktu_cek', 'desc')->first();
-        
+
         $perangkat_lokasi = 'Area Pemantauan';
         if ($asap_terakhir) {
             $perangkat = DB::table('perangkat_iot')->where('id_perangkat', $asap_terakhir->id_perangkat)->first();
@@ -104,11 +110,13 @@ class DashboardController extends Controller
             }
         }
 
-        $status = 'AMAN';
-        if (($asap_terakhir && $asap_terakhir->status_asap == 'Bahaya') || 
-            ($getaran_terakhir && $getaran_terakhir->status_getaran == 'Bahaya')) {
-            $status = 'BAHAYA';
-        }
+        $sensorStatuses = [
+            strtolower((string) ($asap_terakhir->status_asap ?? '')),
+            strtolower((string) ($getaran_terakhir->status_getaran ?? '')),
+        ];
+        $status = in_array('bahaya', $sensorStatuses, true)
+            ? 'BAHAYA'
+            : (in_array('waspada', $sensorStatuses, true) ? 'WASPADA' : 'AMAN');
 
         return response()->json([
             'status' => $status,

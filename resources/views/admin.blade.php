@@ -60,9 +60,8 @@
             <div>
                 <div class="flex items-center gap-2.5">
                     <span class="font-black text-lg tracking-tight text-slate-900">VOLCANO</span>
-                    @php $isBahaya = ($data_aktuator->first()->kondisi_status ?? '') == 'Menyala'; @endphp
-                    <span id="global-status-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold {{ $isBahaya ? 'bg-red-100 text-red-700 animate-pulse' : 'bg-emerald-100 text-emerald-700' }} tracking-wide uppercase">
-                        STATUS: {{ $isBahaya ? 'BAHAYA' : 'NORMAL' }}
+                    <span id="global-status-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold {{ $statusUmum === 'BAHAYA' ? 'bg-red-100 text-red-700 animate-pulse' : ($statusUmum === 'WASPADA' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-700') }} tracking-wide uppercase">
+                        STATUS: {{ $statusUmum }}
                     </span>
                 </div>
                 <p class="text-[11px] text-slate-500 leading-tight mt-0.5">Sistem Monitoring dan Peringatan Dini Gunung Api Berbasis IoT</p>
@@ -73,7 +72,7 @@
         <div class="flex items-center gap-4">
             <div class="text-right hidden md:block">
                 <div class="text-xs font-extrabold text-[#EA580C] font-mono"><span id="header-clock">--:--:--</span> WIB</div>
-                <p class="text-[11px] text-slate-500 mt-0.5">{{ date('d M Y') }}</p>
+                <p id="header-date" class="text-[11px] text-slate-500 mt-0.5">Memuat tanggal...</p>
             </div>
             
             <a href="/papan-informasi" class="bg-slate-800 hover:bg-slate-700 text-white px-4 py-2 rounded-lg text-xs font-semibold transition">
@@ -86,14 +85,6 @@
                     <i class="fa-solid fa-right-from-bracket"></i> Logout
                 </button>
             </form>
-        </div>
-    </header>
-        <!-- Jam & Tanggal Kanan Atas -->
-        <div class="text-right">
-            <div class="text-xs font-extrabold text-[#EA580C] font-mono">
-                <span id="header-clock">--:--:--</span> WIB
-            </div>
-            <p id="header-date" class="text-[11px] text-slate-500 mt-0.5">Memuat tanggal...</p>
         </div>
     </header>
 
@@ -131,11 +122,6 @@
                             <i class="fa-solid fa-triangle-exclamation w-4 text-center text-slate-400">
 </i>
                             <span>Peringatan</span>
-                        </button>
-                        <button onclick="switchTab('warga', this)" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-600 hover:bg-slate-50 font-medium text-xs transition text-left cursor-pointer">
-                            <i class="fa-solid fa-users w-4 text-center text-slate-400">
-</i>
-                            <span>Kelola Warga</span>
                         </button>
                     </nav>
                 </div>
@@ -181,8 +167,9 @@
             </div>
 
             <!-- Footer Sidebar -->
-            <div class="pt-4 border-t border-slate-100 text-center">
-                <p class="text-[10px] font-bold text-slate-400 tracking-widest uppercase">VOLCANO</p>
+            <div class="pt-4 border-t border-slate-100 flex items-center justify-between gap-2">
+                <img src="{{ asset('images/banner-jti.svg') }}" alt="Logo Jurusan Teknologi Informasi" class="h-7 w-auto max-w-[150px] object-contain">
+                <span class="text-[10px] font-bold text-slate-500 tracking-wider uppercase">VOLCANO</span>
             </div>
         </aside>
 
@@ -215,15 +202,14 @@ ul class="list-disc pl-5 mt-1">@foreach($errors->all() as $error)<li>{{ $error }
                         <div><p class="text-xs font-semibold text-slate-600">Sensor Aktif</p><h3 class="text-3xl font-extrabold text-slate-900 my-1">02</h3><p class="text-[11px] text-slate-400">MQ-2 & Getaran</p></div>
                         <div class="w-10 h-10 rounded-xl bg-orange-50 text-orange-400 flex items-center justify-center text-xl"><i class="fa-solid fa-microchip"></i></div>
                     </div>
-                    @php $isBahaya = ($data_aktuator->first()->kondisi_status ?? '') == 'Menyala'; @endphp
                     <div class="bg-white rounded-2xl border border-slate-300 p-4 flex items-center justify-between shadow-sm">
                         <div>
                             <p class="text-xs font-semibold text-slate-600">Status Sistem</p>
-                            <h3 class="text-2xl font-extrabold {{ $isBahaya ? 'text-red-600' : 'text-[#059669]' }} my-1.5 uppercase">{{ $isBahaya ? 'BAHAYA' : 'NORMAL' }}</h3>
-                            <p class="text-[11px] font-semibold text-slate-700">{{ $isBahaya ? 'Bahaya terdeteksi' : 'Lingkungan stabil' }}</p>
+                            <h3 class="text-2xl font-extrabold {{ $statusUmum === 'BAHAYA' ? 'text-red-600' : ($statusUmum === 'WASPADA' ? 'text-amber-600' : 'text-[#059669]') }} my-1.5 uppercase">{{ $statusUmum }}</h3>
+                            <p class="text-[11px] font-semibold text-slate-700">{{ $statusUmum === 'BAHAYA' ? 'Bahaya terdeteksi' : ($statusUmum === 'WASPADA' ? 'Perlu perhatian' : 'Lingkungan stabil') }}</p>
                         </div>
-                        <div class="w-10 h-10 rounded-xl {{ $isBahaya ? 'bg-red-50 text-red-500' : 'bg-emerald-50 text-emerald-500' }} flex items-center justify-center text-xl">
-                            <i class="fa-solid {{ $isBahaya ? 'fa-triangle-exclamation' : 'fa-shield-check' }}"></i>
+                        <div class="w-10 h-10 rounded-xl {{ $statusUmum === 'BAHAYA' ? 'bg-red-50 text-red-500' : ($statusUmum === 'WASPADA' ? 'bg-amber-50 text-amber-500' : 'bg-emerald-50 text-emerald-500') }} flex items-center justify-center text-xl">
+                            <i class="fa-solid {{ $statusUmum === 'NORMAL' ? 'fa-shield-check' : 'fa-triangle-exclamation' }}"></i>
                         </div>
                     </div>
                     <div class="bg-white rounded-2xl border border-slate-300 p-4 flex items-center justify-between shadow-sm">
@@ -334,53 +320,6 @@ ul class="list-disc pl-5 mt-1">@foreach($errors->all() as $error)<li>{{ $error }
                     </div>
                 </div>
 
-                <!-- Form Warga -->
-                <div id="tabel-warga" class="bg-white rounded-2xl border border-slate-300 p-5 shadow-sm mt-5">
-                    <h3 class="font-bold text-slate-900 text-sm mb-4">Manajemen Data Warga</h3>
-                    <form action="{{ route('warga.store') }}" method="POST" class="grid grid-cols-1 md:grid-cols-5 gap-3 mb-6">
-                        @csrf
-                        <input type="text" name="id_warga" placeholder="ID Warga" class="bg-slate-50 border border-slate-300 rounded-lg p-2.5 text-sm focus:border-orange-500 outline-none" required maxlength="5">
-                        <input type="text" name="nama" placeholder="Nama Lengkap" class="bg-slate-50 border border-slate-300 rounded-lg p-2.5 text-sm focus:border-orange-500 outline-none" required>
-                        <input type="text" name="no_telepon" placeholder="No Telepon" class="bg-slate-50 border border-slate-300 rounded-lg p-2.5 text-sm focus:border-orange-500 outline-none" required>
-                        <input type="email" name="email" placeholder="Email" class="bg-slate-50 border border-slate-300 rounded-lg p-2.5 text-sm focus:border-orange-500 outline-none" required>
-                        <input type="text" name="alamat_lokasi" placeholder="Alamat" class="bg-slate-50 border border-slate-300 rounded-lg p-2.5 text-sm focus:border-orange-500 outline-none" required>
-                        <button type="submit" class="md:col-span-5 bg-[#EA580C] hover:bg-orange-700 text-white font-bold py-2.5 rounded-lg text-sm transition">Simpan Data Warga</button>
-                    </form>
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-left text-xs">
-                            <thead class="text-[10px] font-bold text-slate-400 uppercase border-b border-slate-300">
-                                <tr>
-                                    <th class="py-2.5">ID</th>
-                                    <th class="py-2.5">NAMA</th>
-                                    <th class="py-2.5">TELEPON</th>
-                                    <th class="py-2.5">EMAIL</th>
-                                    <th class="py-2.5">ALAMAT</th>
-                                    <th class="py-2.5">AKSI</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-slate-200 text-slate-700">
-                                @foreach($data_warga as $warga)
-                                <tr class="hover:bg-slate-50 transition">
-                                    <td class="py-3 font-mono font-bold text-[#EA580C]">{{ $warga->id_warga }}</td>
-                                    <td class="py-3 font-medium">{{ $warga->nama }}</td>
-                                    <td class="py-3">{{ $warga->no_telepon }}</td>
-                                    <td class="py-3">{{ $warga->email }}</td>
-                                    <td class="py-3">{{ $warga->alamat_lokasi }}</td>
-                                    <td class="py-3">
-                                        <form action="{{ route('warga.destroy', $warga->id_warga) }}" method="POST" onsubmit="return confirm('Hapus warga ini?');">
-                                            @csrf @method('DELETE')
-                                            <button type="submit" class="text-red-500 hover:text-red-700 font-bold text-xs bg-red-50 px-2 py-1 rounded">Hapus</button>
-                                        </form>
-                                    </td>
-                                </tr>
-                                @endforeach
-                                @if($data_warga->isEmpty())
-                                <tr><td colspan="6" class="text-center py-6 text-slate-400">Belum ada data warga.</td></tr>
-                                @endif
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
             </div>
 
             <!-- ========================================== -->
@@ -739,80 +678,6 @@ ul class="list-disc pl-5 mt-1">@foreach($errors->all() as $error)<li>{{ $error }
                 </div>
 
             </div>
-
-
-            <!-- ========================================== -->
-            <!-- TAB 6: KELOLA WARGA (CRUD LARAVEL)         -->
-            <!-- Form menggunakan route warga.store dan perlindungan CSRF. -->
-            <!-- Penghapusan menggunakan route warga.destroy dengan HTTP DELETE. -->
-            <!-- ========================================== -->
-            <div id="tab-warga" class="tab-content space-y-5">
-                <div>
-                    <h2 class="text-xl font-extrabold text-slate-900">Manajemen Data Warga</h2>
-                    <p class="text-xs text-slate-500 mt-0.5">Kelola data warga penerima informasi peringatan dini.</p>
-                </div>
-
-                <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-                    <h3 class="font-bold text-slate-900 text-sm mb-4">
-                        <i class="fa-solid fa-user-plus text-[#EA580C] mr-2"></i>Tambah Data Warga
-                    </h3>
-                    <form action="{{ route('warga.store') }}" method="POST" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-3">
-                        @csrf
-                        <input type="text" name="id_warga" value="{{ old('id_warga') }}" placeholder="ID Warga" maxlength="5" required class="border border-slate-200 rounded-lg px-3 py-2.5 text-xs focus:outline-none focus:border-orange-500">
-                        <input type="text" name="nama" value="{{ old('nama') }}" placeholder="Nama Lengkap" required class="border border-slate-200 rounded-lg px-3 py-2.5 text-xs focus:outline-none focus:border-orange-500">
-                        <input type="text" name="no_telepon" value="{{ old('no_telepon') }}" placeholder="No. Telepon" required class="border border-slate-200 rounded-lg px-3 py-2.5 text-xs focus:outline-none focus:border-orange-500">
-                        <input type="email" name="email" value="{{ old('email') }}" placeholder="Email" required class="border border-slate-200 rounded-lg px-3 py-2.5 text-xs focus:outline-none focus:border-orange-500">
-                        <input type="text" name="alamat_lokasi" value="{{ old('alamat_lokasi') }}" placeholder="Alamat Lokasi" required class="border border-slate-200 rounded-lg px-3 py-2.5 text-xs focus:outline-none focus:border-orange-500">
-                        <button type="submit" class="md:col-span-2 xl:col-span-5 bg-[#EA580C] hover:bg-orange-700 text-white font-bold py-2.5 rounded-lg text-xs transition">
-                            <i class="fa-solid fa-floppy-disk mr-2"></i>Simpan Data Warga
-                        </button>
-                    </form>
-                </div>
-
-                <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-                    <div class="flex justify-between items-center mb-4">
-                        <h3 class="font-bold text-slate-900 text-sm">Daftar Warga Terdaftar</h3>
-                        <span class="text-[11px] text-slate-500">Total: {{ $data_warga->count() }} warga</span>
-                    </div>
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-left text-xs">
-                            <thead class="bg-slate-50 text-[10px] font-bold text-slate-400 uppercase border-y border-slate-200">
-                                <tr>
-                                    <th class="py-3 px-3">ID WARGA</th>
-                                    <th class="py-3 px-3">NAMA</th>
-                                    <th class="py-3 px-3">TELEPON</th>
-                                    <th class="py-3 px-3">EMAIL</th>
-                                    <th class="py-3 px-3">ALAMAT</th>
-                                    <th class="py-3 px-3">AKSI</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-slate-100 text-slate-700">
-                                @forelse($data_warga as $warga)
-                                <tr class="hover:bg-slate-50">
-                                    <td class="py-3 px-3 font-mono font-bold text-[#EA580C]">{{ $warga->id_warga }}</td>
-                                    <td class="py-3 px-3">{{ $warga->nama }}</td>
-                                    <td class="py-3 px-3">{{ $warga->no_telepon }}</td>
-                                    <td class="py-3 px-3">{{ $warga->email }}</td>
-                                    <td class="py-3 px-3">{{ $warga->alamat_lokasi }}</td>
-                                    <td class="py-3 px-3">
-                                        <form action="{{ route('warga.destroy', $warga->id_warga) }}" method="POST" onsubmit="return confirm('Yakin ingin menghapus data warga ini?')">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="bg-red-50 text-red-600 hover:bg-red-100 px-3 py-1.5 rounded-lg font-bold">Hapus</button>
-                                        </form>
-                                    </td>
-                                </tr>
-                                @empty
-                                <tr>
-                                    <td colspan="6" class="py-5 text-center text-slate-400">Belum ada data warga.</td>
-                                </tr>
-                                @endforelse
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-
         </main>
     </div>
 

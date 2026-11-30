@@ -109,8 +109,8 @@
     <div class="bg-[#005b9f] text-white text-xs py-2">
         <div class="container mx-auto px-6 flex justify-between items-center">
             <div class="flex items-center gap-4">
-                <span><i class="fa-solid fa-phone mr-1"></i> Posko Siaga Bencana: (isi nomor posko)</span>
-                <span class="hidden md:inline"><i class="fa-regular fa-envelope mr-1"></i> (isi email posko)</span>
+                <a href="tel:08888888888"><i class="fa-solid fa-phone mr-1"></i> Posko Siaga Bencana: 08888888888</a>
+                <a href="mailto:trk@gmail.com" class="hidden md:inline"><i class="fa-regular fa-envelope mr-1"></i> trk@gmail.com</a>
             </div>
             <div class="flex items-center gap-4">
                 <span><i class="fa-regular fa-clock mr-1"></i> <span id="top-time"></span> WIB</span>
@@ -125,7 +125,7 @@
             <div class="flex items-center gap-4">
                 <!-- Login Admin -->
                 <a href="{{ route('login') }}" title="Login Admin" class="w-12 h-12 bg-white rounded-full flex items-center justify-center border-2 {{ $T['border'] }} p-1 shadow-sm hover:shadow-md transition group">
-                    <i class="fa-solid fa-mountain {{ $T['accent'] }} text-2xl group-hover:scale-110 transition-transform"></i>
+                    <img src="{{ asset('images/logo-gunung.svg') }}" alt="Logo Gunung VOLCANO" class="w-11 h-9 object-contain group-hover:scale-110 transition-transform">
                 </a>
                 <div>
                     <h1 class="text-lg md:text-xl font-bold text-slate-900 leading-tight">VOLCANO &mdash; PEMANTAUAN DINI GUNUNG API</h1>
@@ -298,7 +298,14 @@
         <div class="container mx-auto px-6">
             <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-8">
                 <div>
-                    <h4 class="font-bold text-lg mb-4 {{ $T['footTitle'] }}">VOLCANO</h4>
+                    <div class="flex flex-wrap items-center gap-3 mb-4">
+                        <img src="{{ asset('images/logo-gunung.svg') }}" alt="Logo Gunung VOLCANO" class="h-9 w-14 object-contain">
+                        <h4 class="font-bold text-lg {{ $T['footTitle'] }}">VOLCANO</h4>
+                        @php($footerInstitutionLogo = collect(glob(public_path('images/*')) ?: [])->first(fn ($path) => is_file($path) && basename($path) !== 'logo-gunung.svg' && in_array(strtolower(pathinfo($path, PATHINFO_EXTENSION)), ['png', 'jpg', 'jpeg', 'webp', 'svg', 'gif', 'avif'], true)))
+                        @if($footerInstitutionLogo)
+                            <img src="{{ asset('images/'.basename($footerInstitutionLogo)) }}" alt="Logo Jurusan Teknologi Informasi" class="h-8 max-w-60 object-contain bg-white px-1">
+                        @endif
+                    </div>
                     <p class="text-sm text-slate-300 leading-relaxed">Sistem monitoring dan peringatan dini aktivitas gunung api berbasis sensor IoT (ESP32, MQ-2, sensor getaran) untuk keselamatan warga.</p>
                 </div>
                 <div>
@@ -313,7 +320,7 @@
                     <h4 class="font-bold text-lg mb-4 text-slate-200">Kontak Darurat</h4>
                     <ul class="space-y-2 text-sm text-slate-300">
                         <li><i class="fa-solid fa-location-dot mr-2 {{ $T['accent'] }}"></i> Posko Utama Siaga Bencana</li>
-                        <li><i class="fa-solid fa-phone mr-2 {{ $T['accent'] }}"></i> (isi nomor posko)</li>
+                        <li><i class="fa-solid fa-phone mr-2 {{ $T['accent'] }}"></i> <a href="tel:08888888888" class="{{ $T['hoverFoot'] }}">08888888888</a></li>
                         <li><i class="fa-brands fa-telegram mr-2 {{ $T['accent'] }}"></i> <a href="https://t.me/+rpKMXF20D2VlZDU1" target="_blank" rel="noopener" class="{{ $T['hoverFoot'] }}">Grup Telegram Warga</a></li>
                     </ul>
                 </div>
