@@ -2,23 +2,42 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
 {
+    private const SENSOR_HEARTBEAT_TIMEOUT_SECONDS = 30;
+
     // ==========================================
     // 1. FUNGSI UNTUK HALAMAN ADMIN (DASHBOARD)
     // ==========================================
-    public function index()
+    public function index(): View
     {
         $data_asap = DB::table('sensor_asap')->orderBy('waktu_cek', 'desc')->take(10)->get();
         $data_getaran = DB::table('sensor_getaran')->orderBy('waktu_cek', 'desc')->take(10)->get();
         $data_aktuator = DB::table('aktuator')->get();
         $data_notifikasi = DB::table('notifikasi')->orderBy('waktu_kirim', 'desc')->take(10)->get();
         $data_warga = DB::table('warga')->get();
+        $sensorAsapTerhubung = $this->isRecentReading($data_asap->first());
+        $sensorGetaranTerhubung = $this->isRecentReading($data_getaran->first());
+        $esp32Terhubung = $sensorAsapTerhubung || $sensorGetaranTerhubung;
+        $jumlahSensorAktif = (int) $sensorAsapTerhubung + (int) $sensorGetaranTerhubung;
 
-        return view('admin', compact('data_asap', 'data_getaran', 'data_aktuator', 'data_notifikasi', 'data_warga'));
+        return view('admin', compact(
+            'data_asap',
+            'data_getaran',
+            'data_aktuator',
+            'data_notifikasi',
+            'data_warga',
+            'sensorAsapTerhubung',
+            'sensorGetaranTerhubung',
+            'esp32Terhubung',
+            'jumlahSensorAktif',
+        ));
     }
 
     // ==========================================
@@ -97,10 +116,12 @@ class DashboardController extends Controller
     }
 
     // Fungsi untuk mengambil data terbaru via JavaScript
-    public function getLatestData()
+    public function getLatestData(): JsonResponse
     {
         $asap_terakhir = DB::table('sensor_asap')->orderBy('waktu_cek', 'desc')->first();
         $getaran_terakhir = DB::table('sensor_getaran')->orderBy('waktu_cek', 'desc')->first();
+        $sensorAsapTerhubung = $this->isRecentReading($asap_terakhir);
+        $sensorGetaranTerhubung = $this->isRecentReading($getaran_terakhir);
 
         $perangkat_lokasi = 'Area Pemantauan';
         if ($asap_terakhir) {
@@ -124,8 +145,24 @@ class DashboardController extends Controller
             'asap_status' => $asap_terakhir->status_asap ?? 'Aman',
             'getaran_sr' => $getaran_terakhir->sumbu_z ?? 0,
             'getaran_status' => $getaran_terakhir->status_getaran ?? 'Normal',
+            'device_connected' => $sensorAsapTerhubung || $sensorGetaranTerhubung,
+            'asap_connected' => $sensorAsapTerhubung,
+            'getaran_connected' => $sensorGetaranTerhubung,
             'lokasi' => $perangkat_lokasi,
             'waktu' => $asap_terakhir->waktu_cek ?? '-',
         ]);
+    }
+
+    private function isRecentReading(?object $reading): bool
+    {
+        if (! $reading || empty($reading->waktu_cek)) {
+            return false;
+        }
+
+        $lastSeen = Carbon::parse($reading->waktu_cek);
+        $now = now();
+
+        return $lastSeen->greaterThanOrEqualTo($now->copy()->subSeconds(self::SENSOR_HEARTBEAT_TIMEOUT_SECONDS))
+            && $lastSeen->lessThanOrEqualTo($now);
     }
 }
