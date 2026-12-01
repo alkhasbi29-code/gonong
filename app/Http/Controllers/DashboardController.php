@@ -22,6 +22,7 @@ class DashboardController extends Controller
         $data_aktuator = DB::table('aktuator')->get();
         $data_notifikasi = DB::table('notifikasi')->orderBy('waktu_kirim', 'desc')->take(10)->get();
         $data_warga = DB::table('warga')->get();
+        $data_perangkat = DB::table('perangkat_iot')->get();
         $sensorAsapTerhubung = $this->isRecentReading($data_asap->first());
         $sensorGetaranTerhubung = $this->isRecentReading($data_getaran->first());
         $esp32Terhubung = $sensorAsapTerhubung || $sensorGetaranTerhubung;
@@ -33,6 +34,7 @@ class DashboardController extends Controller
             'data_aktuator',
             'data_notifikasi',
             'data_warga',
+            'data_perangkat',
             'sensorAsapTerhubung',
             'sensorGetaranTerhubung',
             'esp32Terhubung',
@@ -139,17 +141,92 @@ class DashboardController extends Controller
             ? 'BAHAYA'
             : (in_array('waspada', $sensorStatuses, true) ? 'WASPADA' : 'AMAN');
 
+        $perangkat = DB::table('perangkat_iot')->get()->map(function (object $device) {
+            $asap = DB::table('sensor_asap')
+                ->where('id_perangkat', $device->id_perangkat)
+                ->orderByDesc('waktu_cek')
+                ->first();
+            $getaran = DB::table('sensor_getaran')
+                ->where('id_perangkat', $device->id_perangkat)
+                ->orderByDesc('waktu_cek')
+                ->first();
+
+            return [
+                'id_perangkat' => $device->id_perangkat,
+                'lokasi' => $device->lokasi_pemasangan,
+                'status_koneksi' => $device->status_koneksi,
+                'asap_status' => $asap->status_asap ?? 'Aman',
+                'getaran_status' => $getaran->status_getaran ?? 'Normal',
+                'waktu_cek' => $asap->waktu_cek ?? $getaran->waktu_cek ?? null,
+            ];
+        });
+        $asapHistory = DB::table('sensor_asap')
+            ->orderByDesc('waktu_cek')
+            ->limit(12)
+            ->get()
+            ->reverse()
+            ->values();
+        $getaranHistory = DB::table('sensor_getaran')
+            ->orderByDesc('waktu_cek')
+            ->limit(12)
+            ->get()
+            ->reverse()
+            ->values();
+        $aktuatorTerakhir = $asap_terakhir
+            ? DB::table('aktuator')->where('id_perangkat', $asap_terakhir->id_perangkat)->first()
+            : null;
+
         return response()->json([
             'status' => $status,
-            'asap_ppm' => $asap_terakhir->nilai_ppm ?? 0,
+            'gas_adc' => $asap_terakhir->nilai_ppm ?? 0,
             'asap_status' => $asap_terakhir->status_asap ?? 'Aman',
             'getaran_sr' => $getaran_terakhir->sumbu_z ?? 0,
+            'getaran_x' => $getaran_terakhir->sumbu_x ?? 0,
+            'getaran_y' => $getaran_terakhir->sumbu_y ?? 0,
             'getaran_status' => $getaran_terakhir->status_getaran ?? 'Normal',
+            'getaran_waktu' => $getaran_terakhir->waktu_cek ?? '-',
             'device_connected' => $sensorAsapTerhubung || $sensorGetaranTerhubung,
             'asap_connected' => $sensorAsapTerhubung,
             'getaran_connected' => $sensorGetaranTerhubung,
             'lokasi' => $perangkat_lokasi,
             'waktu' => $asap_terakhir->waktu_cek ?? '-',
+            'perangkat' => $perangkat,
+            'alarm_active' => $aktuatorTerakhir?->kondisi_status === 'Menyala',
+            'asap_history' => $asapHistory->map(fn (object $reading): array => [
+                'waktu' => $reading->waktu_cek,
+                'nilai' => $reading->nilai_ppm,
+            ]),
+            'getaran_history' => $getaranHistory->map(fn (object $reading): array => [
+                'waktu' => $reading->waktu_cek,
+                'nilai' => $reading->sumbu_z,
+            ]),
+        ]);
+    }
+
+    public function deviceCommand(string $idPerangkat): JsonResponse
+    {
+        $actuator = DB::table('aktuator')
+            ->where('id_perangkat', $idPerangkat)
+            ->first();
+
+        if (! $actuator) {
+            return response()->json([
+                'status' => 'gagal',
+                'pesan' => 'Aktuator untuk perangkat tidak ditemukan.',
+            ], 404);
+        }
+
+        DB::table('perangkat_iot')
+            ->where('id_perangkat', $idPerangkat)
+            ->update([
+                'status_koneksi' => 'Terhubung',
+                'updated_at' => now(),
+            ]);
+
+        return response()->json([
+            'id_perangkat' => $idPerangkat,
+            'alarm' => $actuator->kondisi_status === 'Menyala',
+            'kondisi_status' => $actuator->kondisi_status,
         ]);
     }
 

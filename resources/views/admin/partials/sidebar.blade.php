@@ -63,7 +63,7 @@
                         </div>
                         <div class="py-1.5 flex justify-between items-center">
                             <span class="font-semibold text-slate-700">LED Indikator</span>
-                            <span id="sidebar-led" class="font-bold {{ $statusUmum === 'BAHAYA' ? 'text-red-600' : ($statusUmum === 'WASPADA' ? 'text-amber-600' : 'text-emerald-600') }}">{{ $statusUmum === 'BAHAYA' ? 'BAHAYA (MERAH)' : ($statusUmum === 'WASPADA' ? 'WASPADA (KUNING)' : 'NORMAL (HIJAU)') }}</span>
+                            <span id="sidebar-led" class="font-bold {{ $statusUmum === 'BAHAYA' ? 'text-red-600' : ($statusUmum === 'WASPADA' ? 'text-amber-600' : 'text-emerald-600') }}">{{ $statusUmum === 'BAHAYA' ? 'BAHAYA (MERAH)' : ($statusUmum === 'WASPADA' ? 'WASPADA (KUNING)' : 'AMAN (HIJAU)') }}</span>
                         </div>
                         <div class="pt-1.5 flex justify-between items-center">
                             <span class="font-semibold text-slate-700">OLED I2C (0.96")</span>

@@ -6,18 +6,18 @@
 
                 <!-- 3 Kartu Tingkat Peringatan -->
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
-                    <!-- Tingkat 1: NORMAL -->
+                    <!-- Tingkat 1: AMAN -->
                     <div class="relative bg-[#ECFDF5] border border-emerald-400 rounded-2xl p-6 shadow-sm overflow-hidden">
                         <span class="absolute top-0 right-0 bg-[#059669] text-white text-[9px] font-bold px-3 py-1 rounded-bl-xl uppercase">TINGKAT 1</span>
                         <div class="w-10 h-10 rounded-xl bg-emerald-200/70 text-[#059669] flex items-center justify-center text-lg mb-4">
                             <i class="fa-solid fa-shield-check">
 </i>
                         </div>
-                        <h3 class="text-lg font-extrabold text-[#059669]">NORMAL <span class="text-sm">({{ $data_asap->where('status_asap', 'Normal')->count() + $data_getaran->where('status_getaran', 'Normal')->count() }})</span>
+                        <h3 class="text-lg font-extrabold text-[#059669]">AMAN <span class="text-sm">({{ $data_asap->where('status_asap', 'Aman')->count() + $data_getaran->where('status_getaran', 'Normal')->count() }})</span>
 </h3>
                         <p class="text-xs font-semibold text-slate-600 mt-0.5">Kondisi Aman / Stabil</p>
                         <p class="text-[11px] text-slate-500 mt-3 leading-relaxed">
-                            Pembacaan sensor asap MQ-2 di bawah ambang batas (&lt; 1500 PPM) dan tidak ada getaran anomali. Buzzer MATI dan indikator LED berwarna Hijau.
+                            Gas &lt; 800 ADC DAN getaran &lt; 1,5 SR. Buzzer mati dan indikator LED hijau.
                         </p>
                     </div>
 
@@ -32,7 +32,7 @@
 </h3>
                         <p class="text-xs font-semibold text-slate-600 mt-0.5">Perlu Perhatian</p>
                         <p class="text-[11px] text-slate-500 mt-3 leading-relaxed">
-                            Terdeteksi peningkatan gas/asap (1500–2500 PPM) atau getaran minor. Sistem mempersiapkan peringatan dini kepada warga dan admin.
+                            Gas 800–&lt;1500 ADC ATAU getaran 1,5–2,9 SR. Sistem memberi peringatan dini kepada warga dan admin.
                         </p>
                     </div>
 
@@ -47,7 +47,7 @@
 </h3>
                         <p class="text-xs font-semibold text-slate-600 mt-0.5">Kondisi Darurat / Evakuasi</p>
                         <p class="text-[11px] text-slate-500 mt-3 leading-relaxed">
-                            Pembacaan melewati ambang batas kritis (&gt; 2500 PPM) atau getaran kuat terdeteksi. Buzzer AKTIF bersuara keras, LED berkedip merah, dan notifikasi dikirim otomatis.
+                            Gas ≥ 1500 ADC ATAU getaran ≥ 3,0 SR. Buzzer aktif, LED merah, dan notifikasi dikirim otomatis.
                         </p>
                     </div>
                 </div>

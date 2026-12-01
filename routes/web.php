@@ -13,23 +13,25 @@ Route::get('/', function () {
 });
 
 // Halaman Dashboard Admin
-Route::get('/dashboard', [DashboardController::class, 'index'])
-    ->middleware(['auth', 'verified'])
+Route::get('/dashboard', function () {
+    return redirect()->route('admin.dashboard');
+})
+    ->middleware(['auth', 'admin'])
     ->name('dashboard');
 
 // Halaman Dashboard Admin Baru
 Route::get('/admin', [DashboardController::class, 'index'])
-    ->middleware(['auth'])
+    ->middleware(['auth', 'admin'])
     ->name('admin.dashboard');
 
 // Rute untuk menyimpan data warga dari form web
 Route::post('/warga', [DashboardController::class, 'storeWarga'])
-    ->middleware('auth')
+    ->middleware(['auth', 'admin'])
     ->name('warga.store');
 
 // Rute untuk menghapus data warga
 Route::delete('/warga/{id}', [DashboardController::class, 'destroyWarga'])
-    ->middleware('auth')
+    ->middleware(['auth', 'admin'])
     ->name('warga.destroy');
 
 // Rute bawaan Laravel Breeze untuk Profil

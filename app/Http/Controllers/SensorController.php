@@ -2,56 +2,53 @@
 
 namespace App\Http\Controllers;
 
+use App\Jobs\SendTelegramAlert;
+use App\Mail\EmergencyAlertMail;
+use App\Services\SensorAssessmentService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 
 class SensorController extends Controller
 {
-    public function terimaData(Request $request)
+    public function terimaData(Request $request, SensorAssessmentService $assessment): JsonResponse
     {
-        // Sketch ESP32 sering memakai nama berbeda atau mengirim JSON/form biasa.
         $input = $request->all();
-        if (!$input && $request->getContent() !== '') {
-            $input = json_decode($request->getContent(), true) ?: [];
-            if (!$input) {
-                parse_str($request->getContent(), $input);
-            }
-        }
 
-        $ambil = function (array $keys, mixed $default = null) use ($input) {
+        $value = function (array $keys) use ($input): mixed {
             foreach ($keys as $key) {
                 if (array_key_exists($key, $input)) {
                     return $input[$key];
                 }
             }
 
-            return $default;
+            return null;
         };
 
         $data = [
-            'id_perangkat' => $ambil(['id_perangkat', 'device_id', 'idDevice'], 'P001'),
-            'nilai_asap' => $ambil(['nilai_asap', 'nilai_gas', 'gas', 'gas_value', 'ppm']),
-            'sumbu_x' => $ambil(['sumbu_x', 'mpu_x', 'ax', 'accel_x'], 0),
-            'sumbu_y' => $ambil(['sumbu_y', 'mpu_y', 'ay', 'accel_y'], 0),
-            'sumbu_z' => $ambil(['sumbu_z', 'mpu_z', 'az', 'accel_z'], 0),
-            'level_guncangan' => $ambil(['level_guncangan', 'level_guncang', 'level', 'vibration_level'], 0),
+            'id_perangkat' => $value(['id_perangkat', 'device_id', 'idDevice']),
+            'nilai_asap' => $value(['nilai_asap', 'nilai_gas', 'gas', 'gas_value', 'ppm']),
+            'sumbu_x' => $value(['sumbu_x', 'mpu_x', 'ax', 'accel_x']),
+            'sumbu_y' => $value(['sumbu_y', 'mpu_y', 'ay', 'accel_y']),
+            'sumbu_z' => $value(['sumbu_z', 'mpu_z', 'az', 'accel_z']),
+            'level_guncangan' => $value(['level_guncangan', 'level_guncang', 'level', 'vibration_level']),
         ];
 
         $validator = validator($data, [
             'id_perangkat' => ['required', 'string', 'max:5'],
-            'nilai_asap' => ['required', 'numeric', 'min:0', 'max:100000'],
+            'nilai_asap' => ['required', 'integer', 'between:0,4095'],
             'sumbu_x' => ['required', 'numeric', 'between:-1000,1000'],
             'sumbu_y' => ['required', 'numeric', 'between:-1000,1000'],
             'sumbu_z' => ['required', 'numeric', 'between:-1000,1000'],
-            'level_guncangan' => ['nullable', 'integer', 'between:0,10'],
+            'level_guncangan' => ['required', 'integer', 'between:0,10'],
         ]);
 
         if ($validator->fails()) {
             Log::warning('Payload sensor ESP32 tidak valid.', [
-                'content_type' => $request->header('Content-Type'),
                 'fields_received' => array_keys($input),
                 'errors' => $validator->errors()->toArray(),
             ]);
@@ -60,50 +57,42 @@ class SensorController extends Controller
                 'status' => 'gagal',
                 'pesan' => 'Payload sensor tidak valid.',
                 'errors' => $validator->errors(),
-                'field_diterima' => array_keys($input),
             ], 422);
         }
 
         $data = $validator->validated();
-
         $idPerangkat = $data['id_perangkat'];
-        $nilaiAsap = (float) $data['nilai_asap'];
+        $nilaiGasAdc = (float) $data['nilai_asap'];
         $sumbuX = (float) $data['sumbu_x'];
         $sumbuY = (float) $data['sumbu_y'];
         $sumbuZ = (float) $data['sumbu_z'];
-        $levelGuncangan = (int) ($data['level_guncangan'] ?? 1);
+        $levelGuncangan = (int) $data['level_guncangan'];
         $waktuSekarang = now();
 
         $perangkat = DB::table('perangkat_iot')->where('id_perangkat', $idPerangkat)->first();
-        if (!$perangkat) {
-            return response()->json(['status' => 'gagal', 'error' => 'Perangkat tidak terdaftar.'], 404);
+        if (! $perangkat) {
+            return response()->json(['status' => 'gagal', 'pesan' => 'Perangkat tidak terdaftar.'], 404);
         }
 
-        $jenisBahaya = [];
-        $statusAsap = 'Aman';
-        $statusGetaran = 'Normal';
+        $hasil = $assessment->assess($nilaiGasAdc, $sumbuZ);
 
-        if ($nilaiAsap > 300) {
-            $statusAsap = 'Bahaya';
-            $jenisBahaya[] = 'Asap';
-        }
-
-        if ($levelGuncangan >= 4 || abs($sumbuZ) > 12 || abs($sumbuX) > 3 || abs($sumbuY) > 3) {
-            $statusGetaran = 'Bahaya';
-            $jenisBahaya[] = 'Getaran';
-        }
-
-        $statusBahaya = count($jenisBahaya) > 0;
-        $jenisBahayaStr = implode(' & ', $jenisBahaya);
-
-        // Semua perubahan database berhasil bersama-sama atau dibatalkan bersama-sama.
-        DB::transaction(function () use ($idPerangkat, $nilaiAsap, $sumbuX, $sumbuY, $sumbuZ, $statusAsap, $statusGetaran, $statusBahaya, $jenisBahayaStr, $waktuSekarang, $perangkat) {
+        $actuatorUpdated = false;
+        DB::transaction(function () use (
+            $idPerangkat,
+            $nilaiGasAdc,
+            $sumbuX,
+            $sumbuY,
+            $sumbuZ,
+            $hasil,
+            $waktuSekarang,
+            &$actuatorUpdated,
+        ) {
             DB::table('sensor_asap')->insert([
                 'id_sensor_asap' => (string) Str::uuid(),
                 'id_perangkat' => $idPerangkat,
                 'jenis_sensor' => 'MQ-2',
-                'nilai_ppm' => (int) round($nilaiAsap),
-                'status_asap' => $statusAsap,
+                'nilai_ppm' => (int) round($nilaiGasAdc),
+                'status_asap' => $hasil['status_asap'],
                 'waktu_cek' => $waktuSekarang,
             ]);
 
@@ -114,65 +103,91 @@ class SensorController extends Controller
                 'sumbu_x' => $sumbuX,
                 'sumbu_y' => $sumbuY,
                 'sumbu_z' => $sumbuZ,
-                'status_getaran' => $statusGetaran,
+                'status_getaran' => $hasil['status_getaran'],
                 'waktu_cek' => $waktuSekarang,
             ]);
 
-            DB::table('aktuator')->where('id_perangkat', $idPerangkat)->update([
-                'kondisi_status' => $statusBahaya ? 'Menyala' : 'Mati',
-                'waktu_aktif' => $statusBahaya ? $waktuSekarang : null,
-            ]);
+            $actuatorUpdated = DB::table('aktuator')->where('id_perangkat', $idPerangkat)->update([
+                'kondisi_status' => $hasil['bahaya'] ? 'Menyala' : 'Mati',
+                'waktu_aktif' => $hasil['bahaya'] ? $waktuSekarang : null,
+            ]) > 0;
 
-            if ($statusBahaya) {
-                DB::table('notifikasi')->insert([
-                    'id_notifikasi' => (string) Str::uuid(),
-                    'id_warga' => null,
-                    'id_perangkat' => $idPerangkat,
-                    'kategori_pesan' => 'Peringatan Dini',
-                    'isi_pesan' => mb_substr($jenisBahayaStr.' terdeteksi di '.$perangkat->lokasi_pemasangan, 0, 100),
-                    'waktu_kirim' => $waktuSekarang,
-                ]);
-            }
+            DB::table('perangkat_iot')->where('id_perangkat', $idPerangkat)->update([
+                'status_koneksi' => 'Terhubung',
+                'updated_at' => $waktuSekarang,
+            ]);
         });
 
-        // Kirim setelah database commit agar timeout Telegram tidak pernah menghapus pembacaan.
-        $telegramTerkirim = null;
-        if ($statusBahaya) {
-            $token = config('services.telegram.bot_token');
-            $chatId = config('services.telegram.chat_id');
+        if (! $actuatorUpdated) {
+            Log::error('Aktuator untuk perangkat tidak ditemukan.', ['id_perangkat' => $idPerangkat]);
+        }
 
-            if ($token && $chatId) {
-                $pesan = "⚠️ PERINGATAN DINI BENCANA ⚠️\n\n";
-                $pesan .= "Perangkat: {$idPerangkat} ({$perangkat->lokasi_pemasangan})\n";
-                $pesan .= "Bahaya: {$jenisBahayaStr}\n";
-                if ($statusAsap === 'Bahaya') $pesan .= "Asap: {$nilaiAsap} PPM\n";
-                if ($statusGetaran === 'Bahaya') $pesan .= "Getaran: Level {$levelGuncangan} | X={$sumbuX}, Y={$sumbuY}, Z={$sumbuZ}\n";
-                $pesan .= "\nMohon segera lakukan evakuasi!";
+        $shouldNotify = $hasil['level'] !== 'Aman';
+        $cacheKey = "sensor.alert.status.{$idPerangkat}";
+        $sentAtKey = "sensor.alert.sent.{$idPerangkat}.time";
+        $previousStatus = Cache::get($cacheKey);
+        $lastSentAt = Cache::get($sentAtKey);
+        $cooldownSeconds = ((int) config('sensor.notification_cooldown_minutes', 15)) * 60;
+        $cooldownElapsed = ! is_numeric($lastSentAt)
+            || now()->timestamp - (int) $lastSentAt >= $cooldownSeconds;
+        $shouldNotify = $shouldNotify
+            && ($previousStatus !== $hasil['level']
+                || ! Cache::has("sensor.alert.sent.{$idPerangkat}")
+                || $cooldownElapsed);
 
-                try {
-                    $response = Http::connectTimeout(2)->timeout(4)->post("https://api.telegram.org/bot{$token}/sendMessage", [
-                        'chat_id' => $chatId,
-                        'text' => $pesan,
+        $pesan = "⚠️ PERINGATAN {$hasil['level']} GONONG ⚠️\n\n";
+        $pesan .= "Perangkat: {$idPerangkat} ({$perangkat->lokasi_pemasangan})\n";
+        $pesan .= "Gas MQ-2: {$hasil['status_asap']} ({$nilaiGasAdc} ADC)\n";
+        $pesan .= "Getaran: {$hasil['status_getaran']} (Level {$levelGuncangan})\n";
+
+        if ($shouldNotify) {
+            DB::transaction(function () use ($idPerangkat, $pesan, $waktuSekarang) {
+                $warga = DB::table('warga')->get();
+                if ($warga->isEmpty()) {
+                    DB::table('notifikasi')->insert([
+                        'id_notifikasi' => (string) Str::uuid(),
+                        'id_warga' => null,
+                        'id_perangkat' => $idPerangkat,
+                        'kategori_pesan' => 'Peringatan Dini',
+                        'isi_pesan' => mb_substr($pesan, 0, 100),
+                        'waktu_kirim' => $waktuSekarang,
                     ]);
-                    $telegramTerkirim = $response->successful() && $response->json('ok') === true;
-                    if (!$telegramTerkirim) {
-                        Log::error('Telegram menolak peringatan sensor.', ['status' => $response->status(), 'body' => $response->body()]);
+                } else {
+                    foreach ($warga as $orang) {
+                        DB::table('notifikasi')->insert([
+                            'id_notifikasi' => (string) Str::uuid(),
+                            'id_warga' => $orang->id_warga,
+                            'id_perangkat' => $idPerangkat,
+                            'kategori_pesan' => 'Peringatan Dini',
+                            'isi_pesan' => mb_substr($pesan, 0, 100),
+                            'waktu_kirim' => $waktuSekarang,
+                        ]);
+
+                        if (filter_var($orang->email, FILTER_VALIDATE_EMAIL)) {
+                            Mail::to($orang->email)->queue(new EmergencyAlertMail($pesan));
+                        }
                     }
-                } catch (\Throwable $e) {
-                    $telegramTerkirim = false;
-                    Log::error('Telegram gagal mengirim peringatan sensor.', ['error' => $e->getMessage()]);
                 }
-            } else {
-                $telegramTerkirim = false;
-                Log::warning('Telegram belum dikonfigurasi: TELEGRAM_BOT_TOKEN atau TELEGRAM_CHAT_ID kosong.');
-            }
+            });
+
+            SendTelegramAlert::dispatch($pesan);
+            Cache::put($cacheKey, $hasil['level'], now()->addHours(24));
+            Cache::put("sensor.alert.sent.{$idPerangkat}", true, now()->addHours(24));
+            Cache::put($sentAtKey, now()->timestamp, now()->addHours(24));
+        }
+
+        if ($hasil['level'] === 'Aman') {
+            Cache::forget($cacheKey);
         }
 
         return response()->json([
             'status' => 'sukses',
-            'bahaya' => $statusBahaya,
-            'telegram_terkirim' => $telegramTerkirim,
-            'pesan' => 'Data berhasil disimpan dan diproses.',
+            'level' => $hasil['level'],
+            'bahaya' => $hasil['bahaya'],
+            'status_asap' => $hasil['status_asap'],
+            'status_getaran' => $hasil['status_getaran'],
+            'notifikasi_dijadwalkan' => $shouldNotify,
+            'aktuator_ditemukan' => $actuatorUpdated,
         ]);
     }
 }

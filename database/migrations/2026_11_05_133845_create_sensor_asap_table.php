@@ -15,7 +15,7 @@ return new class extends Migration
             $table->integer('nilai_ppm');
             $table->string('status_asap', 20);
             $table->dateTime('waktu_cek');
-            
+
             $table->foreign('id_perangkat')->references('id_perangkat')->on('perangkat_iot')->onDelete('cascade');
         });
     }

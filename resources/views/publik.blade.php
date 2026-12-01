@@ -27,10 +27,10 @@
     $sAsap  = strtolower($asap_terakhir->status_asap ?? 'normal');
     $sGetar = strtolower($getaran_terakhir->status_getaran ?? 'normal');
 
-    $ppmNow   = $asap_terakhir->nilai_ppm ?? 0;
+    $gasAdcNow = $asap_terakhir->nilai_ppm ?? 0;
     $srNow    = $getaran_terakhir->sumbu_z ?? 0;                      // nilai SR (sama seperti logika awal)
     $waktuNow = $asap_terakhir->waktu_cek ?? ($getaran_terakhir->waktu_cek ?? '-');
-    $ppmNum   = (float) $ppmNow;
+    $gasAdcNum = (float) $gasAdcNow;
     $srNum    = (float) $srNow;
 
     $themes = [
@@ -201,11 +201,11 @@
                         <div>
                             <p class="text-xs text-slate-500 font-semibold uppercase mb-1">Kondisi Asap & Gas Gunung</p>
                             <p class="font-bold text-slate-800 text-base">Asap {{ $asap_terakhir->status_asap ?? 'Nihil' }}</p>
-                            <p class="text-sm text-slate-600 mt-1">Konsentrasi Gas: <span id="param-ppm" class="font-semibold {{ $T['accent'] }}">{{ $ppmNow }} PPM</span></p>
+                            <p class="text-sm text-slate-600 mt-1">Nilai MQ-2: <span id="param-gas-adc" class="font-semibold {{ $T['accent'] }}">{{ $gasAdcNow }} ADC</span></p>
                             <div class="mt-3 space-y-1 text-xs">
-                                <div class="flex justify-between"><span class="font-bold text-emerald-600">Normal</span><span class="text-slate-500">&lt; 1500 PPM</span></div>
-                                <div class="flex justify-between"><span class="font-bold text-amber-600">Waspada</span><span class="text-slate-500">1500&ndash;2500 PPM</span></div>
-                                <div class="flex justify-between"><span class="font-bold text-red-600">Bahaya</span><span class="text-slate-500">&gt; 2500 PPM</span></div>
+                                <div class="flex justify-between"><span class="font-bold text-emerald-600">Aman</span><span class="text-slate-500">&lt; 800 ADC DAN &lt; 1,5 SR</span></div>
+                                <div class="flex justify-between"><span class="font-bold text-amber-600">Waspada</span><span class="text-slate-500">800–&lt;1500 ADC ATAU 1,5–2,9 SR</span></div>
+                                <div class="flex justify-between"><span class="font-bold text-red-600">Bahaya</span><span class="text-slate-500">≥ 1500 ADC ATAU ≥ 3,0 SR</span></div>
                             </div>
                         </div>
                         <div class="mt-4 pt-3 border-t border-slate-200">
@@ -224,7 +224,7 @@
                     <div class="flex justify-between items-start">
                         <div>
                             <p class="text-xs text-slate-500 font-semibold uppercase">Sensor Gas & Asap (MQ-2)</p>
-                            <h4 class="text-4xl font-black text-slate-800 mt-1"><span id="card-ppm">{{ $ppmNow }}</span> <span class="text-sm text-slate-500 font-medium">PPM</span></h4>
+                            <h4 class="text-4xl font-black text-slate-800 mt-1"><span id="card-gas-adc">{{ $gasAdcNow }}</span> <span class="text-sm text-slate-500 font-medium">ADC</span></h4>
                             <span class="inline-block mt-2 px-2 py-1 text-[10px] font-bold rounded-full {{ $pill($sAsap) }}">{{ $statusText($sAsap, 'GAS TINGGI') }}</span>
                         </div>
                         <div class="w-12 h-12 {{ $iconBg($sAsap) }} rounded-full flex items-center justify-center">
@@ -262,7 +262,7 @@
                 </div>
                 <div class="flex items-center gap-2">
                     <button id="btn-getar" onclick="showChart('getar')" class="text-xs font-bold px-3 py-1.5 rounded-full cursor-pointer">Getaran (SR)</button>
-                    <button id="btn-asap" onclick="showChart('asap')" class="text-xs font-bold px-3 py-1.5 rounded-full cursor-pointer">Asap (PPM)</button>
+                    <button id="btn-asap" onclick="showChart('asap')" class="text-xs font-bold px-3 py-1.5 rounded-full cursor-pointer">Gas (ADC)</button>
                     <span class="text-xs {{ $pill($level) }} font-bold px-3 py-1.5 rounded-full"><i class="fa-solid fa-circle text-[8px] animate-pulse mr-1"></i> Live Stream</span>
                 </div>
             </div>
@@ -352,11 +352,11 @@
         const MAX_POINT = 10;                                   // jumlah titik yang ditampilkan di grafik
         const labels    = [timeOnly(@json((string) $waktuNow))];
         const srSeries  = [@json($srNum)];
-        const ppmSeries = [@json($ppmNum)];
+        const gasAdcSeries = [@json($gasAdcNum)];
         let lastWaktu   = @json((string) $waktuNow);
         let chartMode   = 'getar';
 
-        // ===== 3. Grafik (toggle Getaran SR / Asap PPM) =====
+        // ===== 3. Grafik (toggle Getaran SR / Gas ADC) =====
         const chart = new Chart(document.getElementById('chartUtama').getContext('2d'), {
             type: 'line',
             data: {
@@ -369,7 +369,7 @@
             },
             options: {
                 responsive: true, maintainAspectRatio: false, animation: false,
-                plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => (chartMode === 'getar' ? 'Getaran: ' + c.parsed.y + ' SR' : 'Asap: ' + c.parsed.y + ' PPM') } } },
+                plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => (chartMode === 'getar' ? 'Getaran: ' + c.parsed.y + ' SR' : 'Gas: ' + c.parsed.y + ' ADC') } } },
                 scales: {
                     y: { beginAtZero: true, max: 8, grid: { color: '#e2e8f0' }, ticks: { color: '#64748b', font: { size: 11 } },
                          title: { display: true, text: 'Skala Richter (SR)', color: '#64748b', font: { size: 11, weight: 'bold' } } },
@@ -381,15 +381,15 @@
         function showChart(mode) {
             chartMode = mode;
             const isGetar = mode === 'getar';
-            chart.data.datasets[0].data  = isGetar ? srSeries : ppmSeries;
-            chart.data.datasets[0].label = isGetar ? 'Magnitudo (SR)' : 'Asap MQ-2 (PPM)';
+            chart.data.datasets[0].data  = isGetar ? srSeries : gasAdcSeries;
+            chart.data.datasets[0].label = isGetar ? 'Magnitudo (SR)' : 'Gas MQ-2 (ADC)';
             chart.options.scales.y.max   = isGetar ? 8 : undefined;
-            chart.options.scales.y.title.text = isGetar ? 'Skala Richter (SR)' : 'Konsentrasi Gas (PPM)';
+            chart.options.scales.y.title.text = isGetar ? 'Skala Richter (SR)' : 'Nilai MQ-2 (ADC)';
             chart.update('none');
 
             document.getElementById('chart-desc').innerText = isGetar
                 ? 'Estimasi kekuatan getaran dalam satuan SR (data terbaru bertambah tiap 5 detik).'
-                : 'Konsentrasi gas / asap dari sensor MQ-2 dalam PPM (data terbaru bertambah tiap 5 detik).';
+                : 'Nilai ADC mentah dari sensor MQ-2 (data terbaru bertambah tiap 5 detik).';
 
             const on  = 'text-xs font-bold px-3 py-1.5 rounded-full cursor-pointer text-white';
             const off = 'text-xs font-bold px-3 py-1.5 rounded-full cursor-pointer bg-slate-100 text-slate-600 hover:bg-slate-200';
@@ -412,8 +412,8 @@
 
                     // Update angka di layar tanpa reload
                     document.getElementById('param-sr').innerText  = data.getaran_sr;
-                    document.getElementById('param-ppm').innerText = data.asap_ppm + ' PPM';
-                    document.getElementById('card-ppm').innerText  = data.asap_ppm;
+                    document.getElementById('param-gas-adc').innerText = data.gas_adc + ' ADC';
+                    document.getElementById('card-gas-adc').innerText  = data.gas_adc;
                     document.getElementById('card-sr').innerText   = data.getaran_sr;
                     document.getElementById('hero-time').innerText = data.waktu;
 
@@ -422,8 +422,8 @@
                         lastWaktu = data.waktu;
                         labels.push(timeOnly(data.waktu));
                         srSeries.push(parseFloat(data.getaran_sr) || 0);
-                        ppmSeries.push(parseFloat(data.asap_ppm) || 0);
-                        if (labels.length > MAX_POINT) { labels.shift(); srSeries.shift(); ppmSeries.shift(); }
+                        gasAdcSeries.push(parseFloat(data.gas_adc) || 0);
+                        if (labels.length > MAX_POINT) { labels.shift(); srSeries.shift(); gasAdcSeries.shift(); }
                         chart.update('none');
                     }
                 })

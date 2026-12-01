@@ -4,14 +4,14 @@
             <div id="tab-getaran" class="tab-content space-y-5">
                 <div>
                     <h2 class="text-xl font-extrabold text-slate-900">Monitoring Aktivitas Getaran</h2>
-                    <p class="text-xs text-slate-500 mt-0.5">Nilai SR merupakan estimasi dari sumbu Z MPU6050, sama seperti halaman publik; bukan pengukuran seismograf resmi.</p>
+                    <p class="text-xs text-slate-500 mt-0.5">Aman &lt; 1,5 SR, Waspada 1,5–2,9 SR, Bahaya ≥ 3,0 SR. Nilai SR merupakan estimasi, bukan pengukuran seismograf resmi.</p>
                 </div>
 
                 <!-- 3 Kartu Atas -->
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
                     <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
                         <p class="text-[10px] font-bold text-slate-500 uppercase">STATUS GETARAN</p>
-                        <h3 id="getaran-status-text" class="text-2xl font-extrabold my-2 {{ $statusGetaran === 'Bahaya' ? 'text-red-600' : ($statusGetaran === 'Waspada' ? 'text-amber-600' : 'text-[#059669]') }}">{{ strtoupper($statusGetaran) }}</h3>
+                        <h3 id="getaran-status-text" class="text-2xl font-extrabold my-2 {{ $statusGetaran === 'Bahaya' ? 'text-red-600' : ($statusGetaran === 'Waspada' ? 'text-amber-600' : 'text-emerald-600') }}">{{ strtoupper($statusGetaran) }}</h3>
                         <p id="getaran-status-sub" class="text-xs text-slate-500">{{ $getaranTerakhir ? 'SR (estimasi): ' . $getaranTerakhir->sumbu_z . ' | X: ' . $getaranTerakhir->sumbu_x . ' | Y: ' . $getaranTerakhir->sumbu_y : 'Belum ada data getaran' }}</p>
                     </div>
                     <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">

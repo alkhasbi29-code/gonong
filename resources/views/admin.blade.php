@@ -34,7 +34,7 @@
     $statusAsap = $asapTerakhir->status_asap ?? 'Belum ada data';
     $statusGetaran = $getaranTerakhir->status_getaran ?? 'Belum ada data';
     $statusUmum = ($statusAsap === 'Bahaya' || $statusGetaran === 'Bahaya') ? 'BAHAYA'
-        : (($statusAsap === 'Waspada' || $statusGetaran === 'Waspada') ? 'WASPADA' : 'NORMAL');
+        : (($statusAsap === 'Waspada' || $statusGetaran === 'Waspada') ? 'WASPADA' : 'AMAN');
     $buzzerAktif = $aktuatorTerakhir && $aktuatorTerakhir->kondisi_status === 'Menyala';
     $jumlahWaspada = $data_asap->where('status_asap', 'Waspada')->count() + $data_getaran->where('status_getaran', 'Waspada')->count();
     $jumlahBahaya = $data_asap->where('status_asap', 'Bahaya')->count() + $data_getaran->where('status_getaran', 'Bahaya')->count();

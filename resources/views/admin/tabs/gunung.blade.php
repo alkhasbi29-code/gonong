@@ -42,25 +42,25 @@
                                 <p class="text-[10px] font-bold text-slate-400 uppercase">KADAR ASAP TERUKUR</p>
                                 <div class="flex items-baseline gap-2 mt-1">
                                     <span id="gunung-mq2-val" class="text-5xl font-black text-[#EA580C]">{{ $asapTerakhir->nilai_ppm ?? '—' }}</span>
-                                    <span class="text-sm font-bold text-slate-500">PPM</span>
+                                    <span class="text-sm font-bold text-slate-500">ADC</span>
                                 </div>
-                                <p class="text-[11px] text-slate-400 mt-1">Update terakhir: {{ $asapTerakhir->waktu_cek ?? 'Belum ada data' }}</p>
+                                <p id="gunung-mq2-time" class="text-[11px] text-slate-400 mt-1">Update terakhir: {{ $asapTerakhir->waktu_cek ?? 'Belum ada data' }}</p>
                             </div>
                         </div>
 
                         <!-- 3 Box Ambang Batas -->
                         <div class="grid grid-cols-3 gap-3 pt-2">
                             <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
-                                <p class="text-[10px] font-extrabold text-emerald-600 uppercase">NORMAL</p>
-                                <p class="text-[11px] text-slate-500 mt-0.5">&lt; 1500 PPM</p>
+                                <p class="text-[10px] font-extrabold text-emerald-600 uppercase">AMAN</p>
+                                <p class="text-[11px] text-slate-500 mt-0.5">&lt; 800 ADC</p>
                             </div>
                             <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
                                 <p class="text-[10px] font-extrabold text-amber-600 uppercase">WASPADA</p>
-                                <p class="text-[11px] text-slate-500 mt-0.5">1500–2500 PPM</p>
+                                <p class="text-[11px] text-slate-500 mt-0.5">800–&lt; 1500 ADC</p>
                             </div>
                             <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
                                 <p class="text-[10px] font-extrabold text-red-600 uppercase">BAHAYA</p>
-                                <p class="text-[11px] text-slate-500 mt-0.5">&gt; 2500 PPM</p>
+                                <p class="text-[11px] text-slate-500 mt-0.5">≥ 1500 ADC</p>
                             </div>
                         </div>
                     </div>
@@ -101,7 +101,7 @@
                 <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
                     <h3 class="font-bold text-slate-900 text-sm">Tren Pembacaan Asap MQ-2</h3>
                     <p class="text-[11px] text-slate-500 mt-0.5 mb-3">Data pembacaan sensor yang tersimpan di database</p>
-                    <p class="text-[10px] font-bold text-[#EA580C] mb-1">MQ-2 (PPM)</p>
+                    <p class="text-[10px] font-bold text-[#EA580C] mb-1">MQ-2 (ADC)</p>
                     <div class="h-48 w-full">
                         <canvas id="chartGunungTab">
 </canvas>

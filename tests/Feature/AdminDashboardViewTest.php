@@ -14,7 +14,7 @@ class AdminDashboardViewTest extends TestCase
 
     public function test_admin_dashboard_renders_each_split_tab(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create(['role' => 'admin']);
 
         $response = $this->actingAs($user)->get(route('admin.dashboard'));
 
@@ -31,7 +31,7 @@ class AdminDashboardViewTest extends TestCase
 
     public function test_admin_dashboard_shows_connected_iot_device_when_recent_sensor_data_exists(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create(['role' => 'admin']);
         $now = now();
 
         DB::table('perangkat_iot')->insert([

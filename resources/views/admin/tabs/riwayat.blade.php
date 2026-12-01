@@ -27,6 +27,7 @@
                             <label class="block text-[10px] font-semibold text-slate-500 mb-1">Status</label>
                             <select id="filter-status" onchange="filterTable()" class="w-full border border-slate-200 rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-orange-500 bg-white">
                                 <option value="ALL">Semua Status</option>
+                                <option value="AMAN">AMAN</option>
                                 <option value="NORMAL">NORMAL</option>
                                 <option value="WASPADA">WASPADA</option>
                                 <option value="BAHAYA">BAHAYA</option>
@@ -67,7 +68,7 @@
                                     <td class="py-3 px-3">{{ \Carbon\Carbon::parse($asap->waktu_cek)->format('d/m/Y') }}</td>
                                     <td class="py-3 px-3 font-mono">{{ \Carbon\Carbon::parse($asap->waktu_cek)->format('H:i:s') }}</td>
                                     <td class="py-3 px-3 font-medium">Asap MQ-2</td>
-                                    <td class="py-3 px-3 font-semibold">{{ $asap->nilai_ppm }} PPM</td>
+                                    <td class="py-3 px-3 font-semibold">{{ $asap->nilai_ppm }} ADC</td>
                                     <td class="py-3 px-3">
                                         <span class="px-2 py-0.5 rounded font-bold text-[10px] {{ $asap->status_asap === 'Bahaya' ? 'bg-red-100 text-red-700' : ($asap->status_asap === 'Waspada' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-700') }}">{{ strtoupper($asap->status_asap) }}</span>
                                     </td>
